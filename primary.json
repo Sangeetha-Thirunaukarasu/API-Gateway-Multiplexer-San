@@ -1,0 +1,4 @@
+{
+  "httpRequest": { "path": "/" },
+  "httpResponse": { "statusCode": 200, "body": "PRIMARY_OK" }
+}

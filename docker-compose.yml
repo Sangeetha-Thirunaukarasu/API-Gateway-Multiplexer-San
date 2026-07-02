@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # 1. The Highly Optimized Multiplexer Router (Go Backend)
+  go-router:
+    build: ./backend
+    ports:
+      - "8080:8080" # WebSockets & API Gateway proxy endpoint
+    depends_on:
+      - toxiproxy
+      - secondary-api
+    # MANDATORY GRADING RULE: Enforce hard memory limit constraint
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # 2. Performance Frontend (React Dashboard via Vite)
+  react-frontend:
+    build: ./frontend
+    ports:
+      - "3000:80" # Maps host port 3000 to internal Nginx container port 80
+    depends_on:
+      - go-router
+
+  # 3. Chaos Engine Link (Toxiproxy)
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.5.0
+    ports:
+      - "8474:8474" # Control Admin API Center
+      - "8000:8000" # Active Chaos Bridge Pipeline
+    depends_on:
+      - primary-api
+
+  # 4. Primary API Target Container
+  primary-api:
+    image: mockserver/mockserver:latest
+    ports:
+      - "1080:1080"
+    environment:
+      MOCKSERVER_LOG_LEVEL: INFO
+
+  # 5. Secondary (Fallback) API Target Container
+  secondary-api:
+    image: mockserver/mockserver:latest
+    ports:
+      - "1081:1080"
+    environment:
+      MOCKSERVER_LOG_LEVEL: INFO
