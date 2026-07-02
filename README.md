@@ -30,9 +30,25 @@ The deployment layout consists of 5 isolated container services communicating in
 
 ---
 
+###  Prerequisites
+Before starting, ensure you have the following tools ready:
+1. **Git** (to clone the source files).
+2. **Docker Desktop** running in the background (for Windows/Mac users) OR **Docker Engine** (for Linux users).
+3. Confirm that local machine ports **3000, 8080, 1080, and 1081** are free.
+
 ##  Step-by-Step Execution & Testing Guide
 
-### 1. Build and Launch the Stack
+### 1. Clone and Enter the Project
+Open your local terminal and execute the following commands:
+```bash
+# Clone the repository
+git clone https://github.com/Sangeetha-Thirunaukarasu/API-Gateway-Multiplexer-San.git
+
+# Move into the project root directory
+cd API_MULTIPLEXER
+```
+
+### 2. Build and Launch the Stack
 Open your VS Code terminal at your project root folder and build the container cluster mesh:
 ```bash
 docker compose up --build
@@ -40,37 +56,31 @@ docker compose up --build
 * **Dashboard Interface**: Open your browser and navigate to `http://localhost:3000`.
 * **Gateway Proxy Port**: Access your main gateway proxy router via `http://localhost:8080/`.
 
-### 2. Configure Mock Target Expectations
-Because the mock containers boot up completely empty inside memory, you must configure their return path expectations. Open a separate terminal tab and run these two commands:
-```powershell
-# Configure Primary API expectation rule
-curl.exe -X PUT http://localhost:1080/mockserver/expectation -H "Content-Type: application/json" -d "@$pwd\primary.json"
-
-# Configure Secondary Fallback API expectation rule
-curl.exe -X PUT http://localhost:1081/mockserver/expectation -H "Content-Type: application/json" -d "@$pwd\secondary.json"
-
-
-#  FOR MAC / LINUX EXAMINERS (Using forward slashes)
-curl -X PUT http://localhost:1080/mockserver/expectation -H "Content-Type: application/json" -d "@$(pwd)/primary.json"
-
-curl -X PUT http://localhost:1081/mockserver/expectation -H "Content-Type: application/json" -d "@$(pwd)/secondary.json"
-```
 ### 3. Verify Steady-State Operation
 Send a normal client traffic request through your proxy gateway router:
 ```powershell
 curl.exe -i http://localhost:8080/
 ```
-* **The Response**: The circuit is green and `CLOSED`, instantly returning `HTTP/1.1 200 OK` alongside your **`PRIMARY_OK`** text payload!
+* **Expected Response**: The circuit is green and `CLOSED`, instantly returning `HTTP/1.1 200 OK` alongside  **`PRIMARY_OK`** text payload!
 
 ### 4. Inject Hostile Chaos Simulation
-Click the **`INJECT 500MS CHAOS LATENCY`** button on your dashboard screen. This instructs Toxiproxy to introduce a **500ms delay** and **20% packet drop rates** across the line.
+    1. Open the React Dashboard at `http://localhost:3000`.
+    2. Click the **`INJECT 500MS CHAOS LATENCY`** button.
+    3. *What happens:* This instructs Toxiproxy to introduce a **500ms delay** and a **20% packet drop rate** across the primary line.
 
 ### 5. Evaluate Automated Circuit Tripping & Failover
 Hammer your proxy gateway with constant simulation traffic requests to watch the self-healing state transitions live:
+
+#### 💻 For Windows Users (PowerShell):
 ```powershell
-while(\$true) { curl.exe -s -o NUL http://localhost:8080/; Start-Sleep -Milliseconds 50 }
+while(\$true) { curl.exe -s http://localhost:8080/; Write-Host ""; Start-Sleep -Milliseconds 50 }
 ```
-* **The Response**: Your Go backend aggressively cuts off the slow requests at 200ms. After 3 consecutive hits, the breaker trips **`OPEN`**, your dashboard panel turns red, and traffic is rerouted down Channel B, successfully returning **`SECONDARY_OK`** with zero dropped connections.
+
+#### 🍎 🐧 For Mac / Linux Users (Bash/Zsh):
+```bash
+while true; do curl -s http://localhost:8080/; echo ""; sleep 0.05; done
+
+```* **The Response**: Your Go backend aggressively cuts off the slow requests at 200ms. After 3 consecutive hits, the breaker trips **`OPEN`**, your dashboard panel turns red, and traffic is rerouted down Channel B, successfully returning **`SECONDARY_OK`** with zero dropped connections.
 
 ### 6. Verify Automated Self-Healing Recovery
 Click **`DISABLE CHAOS (HEAL)`** to clear the network filters. Wait exactly 5 seconds for the isolation cooldown clock to finish, run another traffic request, and watch the circuit breaker step cleanly through the **`HALF-OPEN`** state tracking loop before resetting completely back to a healthy green **`CLOSED`** baseline with 0 errors!

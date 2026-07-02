@@ -39,6 +39,11 @@ services:
       - "1080:1080"
     environment:
       MOCKSERVER_LOG_LEVEL: INFO
+      # Tell MockServer to automatically load this configuration file on startup
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/primary-initializer.json
+    volumes:
+      # Mount local initializer file into the container
+      - ./mockserver-config/primary-initializer.json:/config/primary-initializer.json
 
   # 5. Secondary (Fallback) API Target Container
   secondary-api:
@@ -47,3 +52,8 @@ services:
       - "1081:1080"
     environment:
       MOCKSERVER_LOG_LEVEL: INFO
+      # Tell MockServer to automatically load this configuration file on startup
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/secondary-initializer.json
+    volumes:
+      # Mount local initializer file into the container
+      - ./mockserver-config/secondary-initializer.json:/config/secondary-initializer.json
