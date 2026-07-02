@@ -45,7 +45,7 @@ Open your local terminal and execute the following commands:
 git clone https://github.com/Sangeetha-Thirunaukarasu/API-Gateway-Multiplexer-San.git
 
 # Move into the project root directory
-cd API_MULTIPLEXER
+cd API-Gateway-Multiplexer
 ```
 
 ### 2. Build and Launch the Stack
